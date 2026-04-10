@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daniel's Cipher - Standalone</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: var(--card);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        h1 { 
+            text-align: center; 
+            color: var(--primary); 
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+            letter-spacing: -0.025em;
+        }
+        .subtitle {
+            text-align: center;
+            opacity: 0.6;
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+        }
+        .group { margin-bottom: 1.25rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--primary); }
+        input, textarea {
+            width: 100%;
+            padding: 0.875rem;
+            border-radius: 0.75rem;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        textarea { height: 120px; resize: none; }
+        .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+        button {
+            padding: 0.875rem;
+            border-radius: 0.75rem;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button:active { transform: scale(0.98); }
+        button.secondary { background: #475569; }
+        #result-area {
+            margin-top: 2rem;
+            padding: 1.25rem;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 1rem;
+            border: 1px dashed #334155;
+            word-break: break-all;
+            min-height: 60px;
+            position: relative;
+        }
+        .badge {
+            position: absolute;
+            top: -10px;
+            right: 15px;
+            background: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Daniel's Cipher</h1>
+        <div class="subtitle">Secure Positional Chain Reaction Cipher</div>
+        
+        <div class="group">
+            <label>Secret Key</label>
+            <input type="text" id="key" placeholder="Anything you want..." value="my-secret-key">
+        </div>
+
+        <div class="group">
+            <label>Text to Transform</label>
+            <textarea id="input" placeholder="Type here..."></textarea>
+        </div>
+
+        <div class="buttons">
+            <button onclick="handleAction('encrypt')">Encrypt</button>
+            <button class="secondary" onclick="handleAction('decrypt')">Decrypt</button>
+        </div>
+
+        <div id="result-area">
+            <span class="badge">OUTPUT</span>
+            <div id="result" style="margin-top: 5px;">Ready for your secrets...</div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * The Daniel's Cipher Class
+         * Directly ported from logic.js for standalone use.
+         */
+        class AetherFlux {
+            constructor() {
+                this.min = 32; // Space
+                this.max = 126; // ~
+                this.range = this.max - this.min + 1;
+            }
+
+            encrypt(text, key) {
+                if (!key) throw new Error("Key is required");
+                let ciphertext = "";
+                let prevValue = key.length;
+
+                for (let i = 0; i < text.length; i++) {
+                    const P = text.charCodeAt(i);
+                    const K = key.charCodeAt(i % key.length);
+                    const flux = ((i + 1) * K) + prevValue;
+                    
+                    let C;
+                    if (i % 2 !== 0) {
+                        C = ((P - this.min + flux) % this.range + this.range) % this.range + this.min;
+                    } else {
+                        C = ((P - this.min - flux) % this.range + this.range) % this.range + this.min;
+                    }
+                    
+                    ciphertext += String.fromCharCode(C);
+                    prevValue = C;
+                }
+                return ciphertext;
+            }
+
+            decrypt(ciphertext, key) {
+                if (!key) throw new Error("Key is required");
+                let text = "";
+                let prevValue = key.length;
+
+                for (let i = 0; i < ciphertext.length; i++) {
+                    const C = ciphertext.charCodeAt(i);
+                    const K = key.charCodeAt(i % key.length);
+                    const flux = ((i + 1) * K) + prevValue;
+                    
+                    let P;
+                    if (i % 2 !== 0) {
+                        P = ((C - this.min - flux) % this.range + this.range) % this.range + this.min;
+                    } else {
+                        P = ((C - this.min + flux) % this.range + this.range) % this.range + this.min;
+                    }
+                    
+                    text += String.fromCharCode(P);
+                    prevValue = C;
+                }
+                return text;
+            }
+        }
+
+        const cipher = new AetherFlux();
+
+        function handleAction(action) {
+            const text = document.getElementById('input').value;
+            const key = document.getElementById('key').value;
+            const resultDiv = document.getElementById('result');
+
+            if (!text || !key) {
+                alert("Please enter both text and a key.");
+                return;
+            }
+
+            try {
+                if (action === 'encrypt') {
+                    const raw = cipher.encrypt(text, key);
+                    // Standard Base64 encoding in the browser
+                    const b64 = btoa(raw);
+                    resultDiv.innerText = b64;
+                } else {
+                    // Standard Base64 decoding in the browser
+                    const rawFromB64 = atob(text);
+                    const original = cipher.decrypt(rawFromB64, key);
+                    resultDiv.innerText = original;
+                }
+            } catch (err) {
+                resultDiv.innerText = "Error: " + err.message;
+            }
+        }
+    </script>
+</body>
+</html>
